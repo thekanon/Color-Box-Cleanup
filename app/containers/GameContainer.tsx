@@ -1,330 +1,300 @@
 "use client";
-import React, {
-  useState,
-  useEffect,
-  useCallback,
-  useRef,
-  KeyboardEvent,
-} from "react";
-import { BlockProps, gridType } from "@/types/componentTypes";
+
+import Link from "next/link";
+import { useEffect, useRef, type KeyboardEvent } from "react";
+import useGame from "@/app/hooks/useGame";
+import {
+  TIME_LIMIT,
+  getComboMoveLimit,
+  type ColumnIndex,
+} from "@/lib/game";
+import { isNonPointerClick, isPrimaryPointerPress } from "@/lib/input";
 import Grid from "@/ui/molecules/Grid";
 
-import { maxRows, columns, timeLimit } from "@/lib/constants";
-import useGameLogic from "@/app/hooks/useGameLogic";
-import useInitGame from "@/app/hooks/useInitGame";
-import useTimeHandle from "@/app/hooks/useTimeHandle";
+const columnKeys: Partial<Record<string, ColumnIndex>> = {
+  ArrowLeft: 0,
+  ArrowDown: 1,
+  ArrowRight: 2,
+};
 
-function Game() {
-  const containerRef = useRef<HTMLDivElement>(null); // useRef를 생성합니다.
+const controls = [
+  { column: 0, icon: "←", label: "왼쪽" },
+  { column: 1, icon: "↓", label: "가운데" },
+  { column: 2, icon: "→", label: "오른쪽" },
+] as const;
 
-  const { grid, setGrid } = useInitGame(containerRef);
-
-  const { level, levelUp, currentColors, score, setScore } =
-    useGameLogic(containerRef);
-
-  const { timeLeft, updateTime, gameOver } = useTimeHandle();
-
-  const [cursor, setCursor] = useState<[number, number]>([0, 1]);
-  const [selected, setSelected] = useState<boolean>(false);
-  const [viewportHeight, setViewportHeight] = useState<number>(0);
-
-  // 타이머 업데이트
-  useEffect(() => {
-    updateTime(2);
-
-    if (score > 20 * level) {
-      levelUp();
-    }
-  }, [score, levelUp]);
+const Game = () => {
+  const gameRef = useRef<HTMLElement>(null);
+  const impactSurfaceRef = useRef<HTMLDivElement>(null);
+  const { state, level, selectColumn, addRow, restart } = useGame();
+  const comboMoveLimit = getComboMoveLimit(level);
+  const comboMovesRemaining = comboMoveLimit - state.movesSinceMatch;
 
   useEffect(() => {
-    if (grid.length === 0) return;
-    checkForConsecutiveColors(grid);
-  }, [grid]);
-
-  const updateViewportHeight = useCallback(() => {
-    setViewportHeight(window.innerHeight);
-    document.documentElement.style.setProperty(
-      "--vh",
-      `${window.innerHeight * 0.01}px`
-    );
+    gameRef.current?.focus();
   }, []);
 
   useEffect(() => {
-    updateViewportHeight();
-    window.addEventListener("resize", updateViewportHeight);
-    return () => window.removeEventListener("resize", updateViewportHeight);
-  }, [updateViewportHeight]);
-
-  const checkForConsecutiveColors = useCallback(
-    (currentGrid: gridType) => {
-      let newGrid = [...currentGrid];
-      let shouldUpdate = false;
-      let scoreIncrement = 0; // 점수 증가분을 저장할 변수
-
-      for (let col = 0; col < columns; col++) {
-        for (let row = 0; row < newGrid.length - 2; row++) {
-          if (
-            newGrid[row][col].color === newGrid[row + 1][col].color &&
-            newGrid[row][col].color === newGrid[row + 2][col].color &&
-            newGrid[row][col].color !== "none"
-          ) {
-            // 점수 증가 로직 추가
-            scoreIncrement += 3; // 예를 들어, 블록 하나당 1점을 부여
-
-            newGrid[row][col] = { ...newGrid[row][col], color: "none" };
-            newGrid[row + 1][col] = { ...newGrid[row + 1][col], color: "none" };
-            newGrid[row + 2][col] = { ...newGrid[row + 2][col], color: "none" };
-            shouldUpdate = true;
-          }
-        }
-      }
-
-      // 열을 기준으로 "none"을 발견하면, 색상을 위로 이동
-      for (let col = 0; col < columns; col++) {
-        let lastNoneIndex = -1;
-        for (let row = 0; row < newGrid.length; row++) {
-          if (newGrid[row][col].color === "none" && lastNoneIndex === -1) {
-            lastNoneIndex = row;
-          } else if (
-            newGrid[row][col].color !== "none" &&
-            lastNoneIndex !== -1
-          ) {
-            newGrid[lastNoneIndex][col].color = newGrid[row][col].color;
-            newGrid[row][col].color = "none";
-            lastNoneIndex++;
-          }
-        }
-      }
-
-      // 행을 기준으로 모든 열이 none이면 행을 삭제
-      while (
-        newGrid[newGrid.length - 1]?.every((block) => block.color === "none")
-      ) {
-        newGrid.pop();
-      }
-
-      if (shouldUpdate) {
-        setGrid(newGrid);
-        setScore((prevScore) => prevScore + scoreIncrement); // 점수 업데이트
-      }
-    },
-    [setGrid, setScore]
-  );
-
-  const addRow = useCallback(() => {
-    if (grid.length >= maxRows) {
-      console.log("게임 오버!");
+    if (state.matchSequence === 0 || state.impact === null) {
       return;
     }
-    updateTime(1);
 
-    const newRow: BlockProps[] = Array.from({ length: columns }, () => ({
-      color: currentColors[Math.floor(Math.random() * currentColors.length)],
-    }));
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
 
-    // 그리드에 새 행 추가
-    const newGrid = [newRow, ...grid.slice(0, maxRows - 1)] as gridType;
-    setGrid(newGrid);
-    checkForConsecutiveColors(grid);
-  }, [grid]); // `grid`를 의존성 배열에 포함
-
-  const calculateCursor = useCallback(() => {
-    // cursor 위치 업데이트
-    if (grid.length === 0) return;
-    let newCursor = grid.length - 1;
-    while (newCursor >= 0 && grid[newCursor][cursor[1]].color === "none") {
-      newCursor--;
-    }
-
-    if (newCursor !== cursor[0]) setCursor([newCursor, cursor[1]]);
-  }, [cursor]);
-
-  useEffect(() => {
-    calculateCursor();
-  }, [grid, cursor]);
-
-  const moveBlock = (newCursor: [number, number]) => {
-    const newGrid = [...grid];
-    const [row, col] = cursor;
-    const [newRow, newCol] = newCursor;
-    // row가 -1인 경우 early return
-    if (row < 0) {
-      console.log("유효하지 않은 블록 위치입니다.");
+    if (prefersReducedMotion) {
       return;
     }
-    const temp = newGrid[row][col];
 
-    // 이동하려는 위치에 이미 블록이 있는지 확인
-    if (newGrid[newRow][newCol].color !== "none") {
-      // 현재 행에서 아래쪽으로 블록이 없는 첫 번째 위치를 찾음
-      let nextAvailableRow = newRow;
-      while (
-        nextAvailableRow < newGrid.length - 1 &&
-        newGrid[nextAvailableRow + 1][newCol].color !== "none"
-      ) {
-        nextAvailableRow++;
-      }
+    const impact = impactSurfaceRef.current?.animate(
+      [
+        {
+          opacity: 0,
+          transform: "scale(0.995)",
+          offset: 0,
+        },
+        {
+          opacity: 0.92,
+          transform: "scale(1)",
+          offset: 0.18,
+        },
+        {
+          opacity: 0.38,
+          transform: "scale(1.012)",
+          offset: 0.52,
+        },
+        { opacity: 0, transform: "scale(1.025)", offset: 1 },
+      ],
+      {
+        duration: 250,
+        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+      },
+    );
 
-      // 다음 가능한 행이 아직 현재 그리드 내에 있는 경우, 그 위치로 이동
-      if (nextAvailableRow < newGrid.length - 1) {
-        newGrid[nextAvailableRow + 1][newCol] = temp;
-      } else {
-        // 그리드의 최대 행수를 넘지 않는 경우에 새 행 추가
-        if (grid.length < maxRows) {
-          const newRow = Array.from({ length: columns }, () => ({
-            color: "none",
-          })) as BlockProps[];
-          newRow[newCol] = temp;
-          newGrid.push(newRow);
-        } else {
-          console.log("더 이상 행을 추가할 수 없습니다.");
-          return; // 최대 행수를 초과하므로 이동 취소
-        }
-      }
-    } else {
-      // 위치가 비어있으면 그냥 이동
-      newGrid[newRow][newCol] = temp;
+    navigator.vibrate?.(20);
+
+    return () => impact?.cancel();
+  }, [state.impact, state.matchSequence]);
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.repeat) {
+      return;
     }
 
-    // 원래 위치를 비워줌
-    newGrid[row][col] = { color: "none" };
+    const column = columnKeys[event.key];
 
-    setGrid(newGrid);
-    checkForConsecutiveColors(newGrid);
-  };
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    let newCursor = [...cursor] as [number, number];
-    switch (event.key) {
-      case "ArrowDown":
-        newCursor = [newCursor[0], 1];
-        setSelected((prev) => !prev);
-        if (selected) moveBlock(newCursor);
-        break;
-      case "ArrowUp":
-        addRowHandle();
-        break;
-      case "ArrowLeft":
-        newCursor = [newCursor[0], 0];
-        setSelected((prev) => !prev);
-        if (selected) moveBlock(newCursor);
-
-        break;
-      case "ArrowRight":
-        newCursor = [newCursor[0], 2];
-        setSelected((prev) => !prev);
-        if (selected) moveBlock(newCursor);
-
-        break;
-      default:
-        break;
+    if (column !== undefined) {
+      event.preventDefault();
+      selectColumn(column);
+      return;
     }
 
-    let newCursorY = grid.length - 1;
-    while (newCursorY >= 0 && grid[newCursorY][newCursor[1]].color === "none") {
-      newCursorY--;
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+      addRow();
     }
-
-    setCursor([newCursorY, newCursor[1]]);
-  };
-  const handleTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
-    const touch = event.touches[0]; // 첫 번째 터치 정보를 가져옵니다.
-    const { width, height } = event.currentTarget.getBoundingClientRect(); // 이벤트 타겟의 크기와 위치 정보
-
-    const x = touch.clientX; // 터치된 x 좌표
-    const y = touch.clientY; // 터치된 y 좌표
-
-    const thirdWidth = width / 3;
-    const halfHeight = height / 2;
-    let newCursor = [...cursor] as [number, number];
-
-    if (x < thirdWidth) {
-      newCursor = [newCursor[0], 0];
-      setSelected((prev) => !prev);
-      if (selected) moveBlock(newCursor);
-      console.log("left");
-    } else if (x > thirdWidth * 2) {
-      newCursor = [newCursor[0], 2];
-      setSelected((prev) => !prev);
-      if (selected) moveBlock(newCursor);
-      console.log("right");
-    } else {
-      // 중앙 세로 1/3 구역 터치
-      newCursor = [newCursor[0], 1];
-      setSelected((prev) => !prev);
-      if (selected) moveBlock(newCursor);
-      console.log("down");
-    }
-    setCursor(newCursor);
   };
 
-  const addRowHandle = () => {
-    setSelected(false);
-    addRow();
-  };
+  const gameOverTitle =
+    state.gameOverReason === "stack" ? "보드가 가득 찼어요" : "시간이 끝났어요";
 
   return (
-    <div
-      className="flex flex-col"
-      style={{ height: "calc(var(--vh, 1vh) * 100)" }}
-    >
-      <div
-        className="bg-blue h-6 rounded-full text-white text-left font-bold text-sm transition-all duration-300 ease-in-out overflow-hidden shadow-lg mb-2"
-        style={{
-          width: `${Math.min((timeLeft / timeLimit) * 100, 100)}%`,
-        }}
-      >
-        <div
-          className="w-full 
-            fixed top-0 left-0 h-6 rounded-full text-white text-center font-bold text-sm"
-        >
-          {`Score: ${score}`}
-        </div>
-      </div>
+    <div className="game-page">
+      <a className="skip-link" href="#game-board">
+        게임 보드로 바로가기
+      </a>
 
-      <div
-        className="flex items-center h-screen flex-col justify-start"
-        tabIndex={0}
+      <header className="game-header">
+        <Link className="brand-mark" href="/intro" aria-label="게임 소개로 이동">
+          <span className="brand-mark__blocks" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+          <span>
+            COLOR BOX
+            <small>CLEANUP</small>
+          </span>
+        </Link>
+        <Link className="text-link" href="/intro">
+          게임 방법
+        </Link>
+      </header>
+
+      <main
+        id="game-board"
+        ref={gameRef}
+        className="game-main"
+        tabIndex={-1}
         onKeyDown={handleKeyDown}
-        onTouchStart={handleTouchStart} // 터치 이벤트 핸들러 추가
-        style={{ outline: "none" }}
-        ref={containerRef} // ref를 div에 할당합니다.
       >
-        {gameOver && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-75">
-            <div className="bg-white p-4 rounded-lg shadow-lg text-center">
-              <h2 className="text-2xl font-bold text-red">아쉽네요!</h2>
+        <section className="game-stage" aria-labelledby="game-title">
+          <h1 id="game-title" className="sr-only">
+            컬러 박스 정리 게임
+          </h1>
+
+          <dl className="game-stats">
+            <div>
+              <dt>Score</dt>
+              <dd key={state.score} className="game-stats__score">
+                {state.score.toString().padStart(3, "0")}
+              </dd>
+            </div>
+            <div>
+              <dt>Level</dt>
+              <dd>{level.toString().padStart(2, "0")}</dd>
+            </div>
+            <div>
+              <dt>Combo</dt>
+              <dd className={state.combo > 1 ? "game-stats__combo" : undefined}>
+                ×{state.combo.toString().padStart(2, "0")}
+              </dd>
+            </div>
+            <div>
+              <dt>Time</dt>
+              <dd>{state.timeLeft.toString().padStart(2, "0")}</dd>
+            </div>
+          </dl>
+
+          <div className="game-timer">
+            <progress
+              value={state.timeLeft}
+              max={TIME_LIMIT}
+              aria-label={`남은 시간 ${state.timeLeft}초`}
+            />
+            <span>{state.timeLeft}s</span>
+          </div>
+
+          <div className="game-board-frame">
+            <div
+              ref={impactSurfaceRef}
+              className="game-board-impact-surface"
+              aria-hidden="true"
+            />
+            <div className="game-board-frame__top" aria-hidden="true">
+              <span>
+                {state.combo > 0
+                  ? `COMBO WINDOW / ${comboMovesRemaining} MOVES`
+                  : `COMBO READY / ${comboMoveLimit} MOVES`}
+              </span>
+              <span>MATCH VERTICAL × 3</span>
+            </div>
+            <Grid
+              grid={state.grid}
+              selectedColumn={state.selectedColumn}
+              impact={state.impact}
+              onColumnSelect={selectColumn}
+              disabled={state.gameOver}
+            />
+            {state.impact && (
               <div
+                key={state.matchSequence}
+                className="match-impact"
+                aria-hidden="true"
+              >
+                <span className="match-impact__burst">
+                  {Array.from({ length: 8 }, (_, index) => (
+                    <i key={index} />
+                  ))}
+                </span>
+                <strong>
+                  +{state.impact.scoreAwarded.toString().padStart(3, "0")}
+                </strong>
+                <span>
+                  {state.impact.combo} COMBO
+                  {state.impact.cascades > 1
+                    ? ` · ${state.impact.cascades} CHAIN`
+                    : ""}
+                </span>
+              </div>
+            )}
+          </div>
+
+          <p className="game-status" aria-live="polite">
+            <span aria-hidden="true">●</span>
+            {state.status}
+          </p>
+
+          <div className="game-controls" role="group" aria-label="레인 조작">
+            {controls.map(({ column, icon, label }) => (
+              <button
+                key={column}
+                type="button"
+                className={
+                  state.selectedColumn === column ? "is-selected" : undefined
+                }
+                onPointerDown={(event) => {
+                  if (isPrimaryPointerPress(event)) {
+                    selectColumn(column);
+                  }
+                }}
+                onClick={(event) => {
+                  if (isNonPointerClick(event)) {
+                    selectColumn(column);
+                  }
+                }}
+                disabled={state.gameOver}
+                aria-pressed={state.selectedColumn === column}
+              >
+                <span aria-hidden="true">{icon}</span>
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            className="add-row-button"
+            onPointerDown={(event) => {
+              if (isPrimaryPointerPress(event)) {
+                addRow();
+              }
+            }}
+            onClick={(event) => {
+              if (isNonPointerClick(event)) {
+                addRow();
+              }
+            }}
+            disabled={state.gameOver}
+          >
+            <span>새 블록 행 추가</span>
+            <span>+1 SEC&nbsp; ↑</span>
+          </button>
+
+          <p className="game-shortcut-hint">
+            키보드에서는 ← ↓ → 로 이동하고 ↑ 로 새 행을 추가합니다.
+          </p>
+        </section>
+
+        {state.gameOver && (
+          <div className="game-over-backdrop">
+            <section
+              className="game-over-panel"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="game-over-title"
+            >
+              <p className="game-over-panel__eyebrow">RUN COMPLETE</p>
+              <h2 id="game-over-title">{gameOverTitle}</h2>
+              <p>이번 정리 점수</p>
+              <strong>{state.score.toString().padStart(3, "0")}</strong>
+              <div
+                className="sponsor-slot sponsor-slot--game"
                 data-cb-embedded="banner-group"
                 data-campaign-id="tjosvljocilv"
-              ></div>
-              <p className="text-lg font-bold">Final Score: {score}</p>
-              <button
-                className="bg-teal text-white w-full font-bold py-2 px-8 rounded-lg shadow-lg transform transition-transform hover:scale-100 active:scale-95"
-                onClick={() => {
-                  window.location.reload();
-                }}
-              >
-                Restart
+              />
+              <button type="button" onClick={restart} autoFocus>
+                다시 시작
+                <span aria-hidden="true">↗</span>
               </button>
-            </div>
+              <Link href="/intro">게임 방법 다시 보기</Link>
+            </section>
           </div>
         )}
-
-        <Grid selected={selected} blockLocation={cursor} grid={grid} />
-      </div>
-      <div className="fixed bottom-0 w-full text-center mb-4 px-4">
-        <button
-          className="bg-teal text-white w-full font-bold py-2 px-8 rounded-lg shadow-lg 
-          active:bg-tealDark"
-          onClick={addRowHandle}
-        >
-          Add Block
-        </button>
-      </div>
+      </main>
     </div>
   );
-}
+};
 
 export default Game;
