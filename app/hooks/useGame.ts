@@ -22,7 +22,7 @@ import {
   type MatchedCell,
 } from "@/lib/game";
 
-export const MATCH_IMPACT_DURATION_MS = 380;
+export const MATCH_IMPACT_DURATION_MS = 700;
 
 export type GameOverReason = "time" | "stack" | null;
 
@@ -143,7 +143,11 @@ const applyGridChange = (
           : `${resolution.removedCount}개 정리 · ${combo}콤보 · +${scoreAwarded}점`
         : comboExpired
           ? `이동 ${moveLimit}회 안에 정리하지 못해 콤보가 종료됐습니다.`
-          : fallbackStatus,
+          : source === "move" && combo > 0
+            ? `${combo}콤보 유지 · 블록 제거까지 ${moveLimit - movesSinceMatch}회 남았습니다.`
+            : source === "add-row" && combo > 0
+              ? `${combo}콤보 유지 · 이동 횟수가 초기화됐습니다.`
+              : fallbackStatus,
   };
 };
 

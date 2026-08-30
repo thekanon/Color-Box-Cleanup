@@ -166,6 +166,51 @@ const Game = () => {
             <span>{state.timeLeft}s</span>
           </div>
 
+          <div
+            className={`combo-hud${state.combo > 0 ? " combo-hud--active" : ""}`}
+            role="status"
+            aria-live="polite"
+            aria-label={
+              state.combo > 0
+                ? `현재 ${state.combo}콤보, 블록 제거까지 ${comboMovesRemaining}회 남음`
+                : "콤보 준비, 블록을 제거하면 시작"
+            }
+          >
+            <div className="combo-hud__combo">
+              <span>CURRENT COMBO</span>
+              <strong>×{state.combo.toString().padStart(2, "0")}</strong>
+            </div>
+            <div className="combo-hud__window">
+              <div>
+                <span>{state.combo > 0 ? "콤보 유지까지" : "COMBO READY"}</span>
+                <strong
+                  key={`${state.combo}:${state.movesSinceMatch}`}
+                  className="combo-hud__remaining"
+                >
+                  {state.combo > 0 ? (
+                    <>
+                      <b>{comboMovesRemaining}</b>회 남음
+                    </>
+                  ) : (
+                    "블록 제거 시 시작"
+                  )}
+                </strong>
+              </div>
+              <div className="combo-hud__meter" aria-hidden="true">
+                {Array.from({ length: comboMoveLimit }, (_, index) => (
+                  <i
+                    key={index}
+                    className={
+                      state.combo > 0 && index < comboMovesRemaining
+                        ? "is-remaining"
+                        : undefined
+                    }
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+
           <div className="game-board-frame">
             <div
               ref={impactSurfaceRef}
@@ -173,11 +218,7 @@ const Game = () => {
               aria-hidden="true"
             />
             <div className="game-board-frame__top" aria-hidden="true">
-              <span>
-                {state.combo > 0
-                  ? `COMBO WINDOW / ${comboMovesRemaining} MOVES`
-                  : `COMBO READY / ${comboMoveLimit} MOVES`}
-              </span>
+              <span>STACK / 03</span>
               <span>MATCH VERTICAL × 3</span>
             </div>
             <Grid
@@ -198,11 +239,10 @@ const Game = () => {
                     <i key={index} />
                   ))}
                 </span>
-                <strong>
-                  +{state.impact.scoreAwarded.toString().padStart(3, "0")}
-                </strong>
+                <p>COMBO</p>
+                <strong>×{state.impact.combo.toString().padStart(2, "0")}</strong>
                 <span>
-                  {state.impact.combo} COMBO
+                  +{state.impact.scoreAwarded.toString().padStart(3, "0")} PTS
                   {state.impact.cascades > 1
                     ? ` · ${state.impact.cascades} CHAIN`
                     : ""}

@@ -194,7 +194,12 @@ test("a match effect does not block the next move", async ({ page }) => {
     return result;
   });
 
-  expect(interaction).toEqual({ ghostCount: 3, impactText: "+0031 COMBO" });
+  expect(interaction).toEqual({
+    ghostCount: 3,
+    impactText: "COMBO×01+003 PTS",
+  });
+  await expect(page.locator(".combo-hud__combo strong")).toHaveText("×01");
+  await expect(page.locator(".combo-hud__remaining")).toHaveText("3회 남음");
   await expect(leftLane).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".game-stats__score")).toHaveText("003");
   await expect(middleLane).toBeEnabled();

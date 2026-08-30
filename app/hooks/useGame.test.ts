@@ -188,6 +188,29 @@ describe("game reducer", () => {
     expect(result.status).toContain("콤보가 종료");
   });
 
+  it("reports the remaining move count after every combo move", () => {
+    const state: GameState = {
+      ...createInitialGameState(),
+      grid: [
+        [{ color: "red" }, { color: "blue" }, { color: "green" }],
+      ],
+      combo: 2,
+      movesSinceMatch: 1,
+      selectedColumn: 0,
+    };
+
+    const result = gameReducer(state, {
+      type: "select-column",
+      column: 1,
+    });
+
+    expect(result.combo).toBe(2);
+    expect(result.movesSinceMatch).toBe(2);
+    expect(result.status).toBe(
+      "2콤보 유지 · 블록 제거까지 1회 남았습니다.",
+    );
+  });
+
   it("resets combo move count when a row is added", () => {
     const state: GameState = {
       ...createInitialGameState(),

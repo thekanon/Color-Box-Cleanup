@@ -687,6 +687,114 @@ a:focus-visible,
   color: var(--accent);
 }
 
+.combo-hud {
+  display: grid;
+  grid-template-columns: minmax(7.8rem, 0.8fr) minmax(0, 1.2fr);
+  min-height: 3.65rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  background: #101a28;
+  box-shadow: 0 3px 0 #080d15;
+}
+
+.combo-hud__combo,
+.combo-hud__window {
+  display: flex;
+  min-width: 0;
+  justify-content: center;
+  flex-direction: column;
+  padding: 0.45rem 0.7rem;
+}
+
+.combo-hud__combo {
+  align-items: center;
+  border-right: 1px solid var(--line);
+  background: rgb(255 255 255 / 2%);
+}
+
+.combo-hud span {
+  color: #718092;
+  font-family: var(--font-display), monospace;
+  font-size: 0.5rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.combo-hud__combo strong {
+  color: #7f8c9c;
+  font-family: var(--font-display), monospace;
+  font-size: clamp(1.3rem, 6vw, 1.85rem);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.055em;
+  line-height: 1;
+}
+
+.combo-hud__window {
+  gap: 0.35rem;
+}
+
+.combo-hud__window > div:first-child {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.combo-hud__remaining {
+  overflow: hidden;
+  color: #8491a1;
+  font-size: 0.72rem;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.combo-hud__remaining b {
+  margin-right: 0.18rem;
+  font-family: var(--font-display), monospace;
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 0;
+}
+
+.combo-hud__meter {
+  display: flex;
+  gap: 0.2rem;
+  height: 0.35rem;
+}
+
+.combo-hud__meter i {
+  flex: 1;
+  border-radius: 0.08rem;
+  background: #263345;
+}
+
+.combo-hud--active {
+  border-color: rgb(114 211 181 / 58%);
+  background: #112329;
+  box-shadow: 0 3px 0 #07100e, 0 0 1.1rem rgb(114 211 181 / 10%) inset;
+}
+
+.combo-hud--active .combo-hud__combo {
+  background: rgb(114 211 181 / 8%);
+}
+
+.combo-hud--active .combo-hud__combo strong,
+.combo-hud--active .combo-hud__remaining,
+.combo-hud--active .combo-hud span {
+  color: var(--accent);
+}
+
+.combo-hud--active .combo-hud__meter i.is-remaining {
+  background: var(--accent);
+  box-shadow: 0 0 0.45rem rgb(114 211 181 / 55%);
+}
+
+.combo-hud--active .combo-hud__remaining {
+  animation: combo-count-kick 220ms cubic-bezier(0.2, 1.4, 0.3, 1) both;
+}
+
 @keyframes score-kick {
   0% {
     color: #fff;
@@ -702,6 +810,22 @@ a:focus-visible,
 
   100% {
     color: var(--text);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes combo-count-kick {
+  0% {
+    opacity: 0.45;
+    transform: translateY(0.18rem) scale(0.9);
+  }
+
+  65% {
+    opacity: 1;
+    transform: translateY(-0.05rem) scale(1.08);
+  }
+
+  100% {
     transform: translateY(0) scale(1);
   }
 }
@@ -1026,7 +1150,7 @@ a:focus-visible,
   pointer-events: none;
   text-align: center;
   text-shadow: 0 2px 0 #08100d, 0 0 1.4rem rgb(114 211 181 / 88%);
-  animation: match-label 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: match-label 680ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .match-impact::before {
@@ -1042,19 +1166,30 @@ a:focus-visible,
 .match-impact strong {
   position: relative;
   font-family: var(--font-display), monospace;
-  font-size: clamp(1.8rem, 9vw, 3rem);
+  font-size: clamp(2.7rem, 13vw, 4.4rem);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.06em;
   line-height: 0.9;
 }
 
-.match-impact > span:last-child {
+.match-impact > p {
   position: relative;
-  margin-top: 0.42rem;
+  margin: 0 0 0.3rem;
   color: var(--accent);
   font-family: var(--font-display), monospace;
-  font-size: clamp(0.58rem, 2.4vw, 0.78rem);
+  font-size: clamp(0.7rem, 3vw, 0.95rem);
+  font-weight: 800;
+  letter-spacing: 0.32em;
+  line-height: 1;
+}
+
+.match-impact > span:last-child {
+  position: relative;
+  margin-top: 0.58rem;
+  color: #f5fff9;
+  font-family: var(--font-display), monospace;
+  font-size: clamp(0.64rem, 2.6vw, 0.84rem);
   font-weight: 750;
   letter-spacing: 0.18em;
 }
@@ -1552,6 +1687,15 @@ a:focus-visible,
     gap: 0.1rem;
     padding-inline: 0.2rem;
   }
+
+  .combo-hud {
+    grid-template-columns: minmax(6.8rem, 0.75fr) minmax(0, 1.25fr);
+  }
+
+  .combo-hud__combo,
+  .combo-hud__window {
+    padding-inline: 0.5rem;
+  }
 }
 
 @media (max-height: 650px) {
@@ -1569,6 +1713,15 @@ a:focus-visible,
   }
 
   .game-stats > div {
+    padding-block: 0.3rem;
+  }
+
+  .combo-hud {
+    min-height: 3rem;
+  }
+
+  .combo-hud__combo,
+  .combo-hud__window {
     padding-block: 0.3rem;
   }
 
@@ -1631,7 +1784,8 @@ a:focus-visible,
   }
 
   .match-impact,
-  .game-stats__score {
+  .game-stats__score,
+  .combo-hud__remaining {
     animation: none;
   }
 }
