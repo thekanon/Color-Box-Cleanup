@@ -943,6 +943,8 @@ a:focus-visible,
 }
 
 .game-block {
+  --block-pattern: none;
+  --block-mark: #07111b;
   position: relative;
   display: block;
   min-height: 0;
@@ -951,8 +953,29 @@ a:focus-visible,
   box-shadow:
     0 2px 0 var(--block-edge),
     0 1px 0 rgb(255 255 255 / 23%) inset;
-  background: var(--block-color);
+  background-color: var(--block-color);
+  background-image: var(--block-pattern);
   transition: transform 180ms ease, box-shadow 180ms ease, opacity 180ms ease;
+}
+
+.game-block__mark {
+  position: absolute;
+  z-index: 1;
+  inset: 1px auto 1px 1px;
+  display: grid;
+  width: clamp(1.05rem, 4.6vw, 1.35rem);
+  place-items: center;
+  border-right: 1px solid rgb(5 12 18 / 15%);
+  border-radius: clamp(0.1rem, 0.6vh, 0.22rem) 0 0
+    clamp(0.1rem, 0.6vh, 0.22rem);
+  color: var(--block-mark);
+  background: rgb(5 12 18 / 10%);
+  font-family: var(--font-display), monospace;
+  font-size: clamp(0.48rem, 1.55vh, 0.72rem);
+  font-weight: 900;
+  letter-spacing: -0.08em;
+  line-height: 1;
+  text-shadow: 0 1px rgb(255 255 255 / 15%);
 }
 
 .game-block::after {
@@ -1075,6 +1098,7 @@ a:focus-visible,
 .game-block--none {
   --block-color: transparent;
   --block-edge: transparent;
+  --block-pattern: none;
   border-color: rgb(96 116 139 / 12%);
   box-shadow: none;
 }
@@ -1084,58 +1108,133 @@ a:focus-visible,
 }
 
 .game-block--red {
-  --block-color: #ed725f;
-  --block-edge: #9b453b;
+  --block-color: #f06458;
+  --block-edge: #96352f;
+  --block-mark: #42110c;
+  --block-pattern: linear-gradient(
+    90deg,
+    transparent 0 70%,
+    rgb(255 255 255 / 13%) 70% 75%,
+    transparent 75%
+  );
 }
 
 .game-block--green {
-  --block-color: #55c7a6;
-  --block-edge: #287560;
+  --block-color: #42c99a;
+  --block-edge: #1d765a;
+  --block-mark: #062f23;
+  --block-pattern: repeating-linear-gradient(
+    0deg,
+    rgb(255 255 255 / 13%) 0 1px,
+    transparent 1px 6px
+  );
 }
 
 .game-block--blue {
-  --block-color: #6f91e8;
-  --block-edge: #405da8;
+  --block-color: #567fe5;
+  --block-edge: #304e9d;
+  --block-mark: #f1f5ff;
+  --block-pattern: repeating-linear-gradient(
+    90deg,
+    rgb(255 255 255 / 12%) 0 1px,
+    transparent 1px 7px
+  );
 }
 
 .game-block--yellow {
-  --block-color: #e6c968;
-  --block-edge: #927a35;
+  --block-color: #efc84a;
+  --block-edge: #97772a;
+  --block-mark: #3b2b03;
+  --block-pattern: repeating-linear-gradient(
+    135deg,
+    rgb(80 56 0 / 11%) 0 2px,
+    transparent 2px 8px
+  );
 }
 
 .game-block--purple {
-  --block-color: #a584d9;
-  --block-edge: #674b93;
+  --block-color: #8b65d5;
+  --block-edge: #51368b;
+  --block-mark: #f8f2ff;
+  --block-pattern: repeating-linear-gradient(
+    45deg,
+    rgb(255 255 255 / 12%) 0 2px,
+    transparent 2px 8px
+  );
 }
 
 .game-block--cyan {
-  --block-color: #62c4ce;
-  --block-edge: #33747c;
+  --block-color: #2ebad3;
+  --block-edge: #176f80;
+  --block-mark: #06313a;
+  --block-pattern: radial-gradient(
+    circle at 72% 50%,
+    rgb(255 255 255 / 22%) 0 2px,
+    transparent 2.5px
+  );
+  background-size: 0.65rem 0.65rem;
 }
 
 .game-block--magenta {
-  --block-color: #ca79aa;
-  --block-edge: #82466d;
+  --block-color: #cf5498;
+  --block-edge: #7e2d5b;
+  --block-mark: #fff2f9;
+  --block-pattern:
+    repeating-linear-gradient(
+      45deg,
+      rgb(255 255 255 / 9%) 0 1px,
+      transparent 1px 7px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgb(255 255 255 / 8%) 0 1px,
+      transparent 1px 7px
+    );
 }
 
 .game-block--orange {
-  --block-color: #df9a5f;
-  --block-edge: #8c5a31;
+  --block-color: #ed8a30;
+  --block-edge: #94501c;
+  --block-mark: #3d1c02;
+  --block-pattern: linear-gradient(
+    0deg,
+    transparent 0 35%,
+    rgb(255 255 255 / 16%) 35% 55%,
+    transparent 55%
+  );
 }
 
 .game-block--gray {
-  --block-color: #91a0ad;
-  --block-edge: #53606c;
+  --block-color: #8795a5;
+  --block-edge: #485564;
+  --block-mark: #111a24;
+  --block-pattern:
+    linear-gradient(45deg, rgb(255 255 255 / 10%) 25%, transparent 25%),
+    linear-gradient(-45deg, rgb(255 255 255 / 10%) 25%, transparent 25%);
+  background-size: 0.5rem 0.5rem;
 }
 
 .game-block--olive {
-  --block-color: #9eae67;
-  --block-edge: #5d6938;
+  --block-color: #9cae3f;
+  --block-edge: #596821;
+  --block-mark: #263006;
+  --block-pattern: repeating-linear-gradient(
+    115deg,
+    rgb(255 255 255 / 13%) 0 3px,
+    transparent 3px 9px
+  );
 }
 
 .game-block--pink {
-  --block-color: #d99b9e;
-  --block-edge: #87585c;
+  --block-color: #ee9eb8;
+  --block-edge: #98546c;
+  --block-mark: #4b1728;
+  --block-pattern: radial-gradient(
+    circle at 72% 50%,
+    rgb(92 24 48 / 15%) 0 1.5px,
+    transparent 2px
+  );
+  background-size: 0.55rem 0.55rem;
 }
 
 .match-impact {
@@ -1793,6 +1892,12 @@ a:focus-visible,
 @media (forced-colors: active) {
   .game-block:not(.game-block--none) {
     border: 2px solid CanvasText;
+  }
+
+  .game-block__mark {
+    border-right-color: CanvasText;
+    color: CanvasText;
+    background: Canvas;
   }
 
   .game-block--selected {

@@ -110,6 +110,20 @@ test("combo stats fit on a narrow game screen", async ({ page }) => {
   ).toBe(320);
 });
 
+test("block colors have distinct non-color markers", async ({ page }) => {
+  await page.goto("/game");
+
+  const markers = await page
+    .locator(".game-block[data-mark]")
+    .evaluateAll((blocks) =>
+      blocks.map((block) => block.getAttribute("data-mark")),
+    );
+  const uniqueMarkers = new Set(markers);
+
+  expect(uniqueMarkers).toEqual(new Set(["●", "+", "="]));
+  await expect(page.locator(".game-block__mark").first()).toBeVisible();
+});
+
 test("a primary touch commits on press without a duplicate click", async ({
   page,
 }) => {
