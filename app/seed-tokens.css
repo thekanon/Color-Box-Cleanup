@@ -1,0 +1,41 @@
+/*
+ * SEED-aligned semantic tokens for the game. This product intentionally uses
+ * the supported dark-only policy; component aliases avoid hard-coded UI roles.
+ */
+:root {
+  color-scheme: dark;
+  --seed-fg-neutral: #f3f4f5;
+  --seed-fg-neutral-muted: #b6b8bd;
+  --seed-bg-layer-default: #16171b;
+  --seed-bg-layer-basement: #101114;
+  --seed-bg-layer-floating: #222328;
+  --seed-stroke-neutral-subtle: #ffffff0d;
+  --seed-stroke-neutral-muted: #ffffff2e;
+  --seed-stroke-neutral-weak: #ffffff42;
+  --seed-stroke-focus-ring: #72d3b5;
+  --seed-fg-brand: #72d3b5;
+  --seed-fg-positive: #72d3b5;
+  --seed-fg-critical: #ff8175;
+  --seed-space-1: 4px;
+  --seed-space-2: 8px;
+  --seed-space-3: 12px;
+  --seed-space-4: 16px;
+  --seed-space-6: 24px;
+  --seed-space-8: 32px;
+  --seed-radius-2: 8px;
+  --seed-radius-3: 12px;
+  --seed-radius-4: 16px;
+  --seed-duration-d3: 150ms;
+
+  --background: var(--seed-bg-layer-basement);
+  --surface: var(--seed-bg-layer-default);
+  --surface-raised: var(--seed-bg-layer-floating);
+  --line: var(--seed-stroke-neutral-muted);
+  --line-soft: var(--seed-stroke-neutral-subtle);
+  --text: var(--seed-fg-neutral);
+  --muted: var(--seed-fg-neutral-muted);
+  --accent: var(--seed-fg-brand);
+  --accent-dark: #3f8f79;
+  --danger: var(--seed-fg-critical);
+  --shadow: #060a11;
+}

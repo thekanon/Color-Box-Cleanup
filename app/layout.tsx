@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Noto_Sans_KR } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
+import "./seed-tokens.css";
 
 const bodyFont = Noto_Sans_KR({
   subsets: ["latin"],
@@ -58,6 +59,7 @@ export default function RootLayout({
     <html
       lang="ko"
       data-scroll-behavior="smooth"
+      data-seed-color-mode="dark-only"
       className={`${bodyFont.variable} ${monoFont.variable}`}
     >
       <body>

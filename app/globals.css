@@ -2431,6 +2431,49 @@ a:focus-visible,
   font-weight: 800;
 }
 
+
+
+/* SEED adapter: retained game mechanics, semantic surfaces, and compact controls. */
+body {
+  background: radial-gradient(circle at 86% -8%, rgb(114 211 181 / 12%), transparent 28rem), var(--background);
+  line-height: 1.5;
+}
+.intro-header, .game-header {
+  min-height: 72px;
+  height: auto;
+  border-color: var(--seed-stroke-neutral-subtle);
+  background: color-mix(in srgb, var(--seed-bg-layer-default) 88%, transparent);
+}
+.guide-rail, .guide-controls, .game-board-frame, .block-legend-panel, .game-over-panel {
+  border-color: var(--seed-stroke-neutral-muted);
+}
+.guide-controls, .game-over-panel { border-radius: var(--seed-radius-3); }
+.guide-copy h1 { line-height: 1.08; }
+.text-link { min-height: 40px; display: inline-flex; align-items: center; }
+.game-controls { gap: var(--seed-space-2); }
+.game-controls button {
+  min-height: 44px;
+  border-radius: var(--seed-radius-2);
+  border-color: var(--seed-stroke-neutral-weak);
+  transition-duration: var(--seed-duration-d3);
+}
+.add-row-button {
+  min-height: 48px;
+  border-radius: var(--seed-radius-2);
+  transition-duration: var(--seed-duration-d3);
+}
+.feedback-controls { gap: var(--seed-space-2); }
+.feedback-controls button { min-height: 32px; border-radius: var(--seed-radius-2); }
+button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
+  outline: 3px solid var(--seed-stroke-focus-ring);
+  outline-offset: 3px;
+}
+@media (max-width: 680px) {
+  .intro-header, .game-header { min-height: 64px; }
+  .game-controls button { min-height: 44px; }
+}
+
+
 @media (max-width: 960px) {
   .block-legend-layer {
     background: rgb(5 9 15 / 62%);
