@@ -16,14 +16,14 @@ const steps = [
     label: "이동",
     title: "맨 아래 블록만\n움직일 수 있어요.",
     description:
-      "먼저 출발 레인을 누르고, 이어서 도착 레인을 누르세요. 같은 레인을 한 번 더 누르면 선택이 취소됩니다.",
+      "먼저 출발 레인을 누르고, 이어서 도착 레인을 누르세요. 맨 아래가 아이템이면 다른 레인을 고르는 순간 효과가 발동합니다.",
     visual: "move",
   },
   {
     label: "매치",
     title: "같은 색 세 개를\n세로로 맞추세요.",
     description:
-      "색상마다 고유한 기호와 무늬가 있습니다. 같은 기호의 블록을 세 개 이상 모으고, 레벨+2회 이동 안에 다시 정리해 콤보 점수를 이어가세요.",
+      "같은 기호의 블록을 세 개 이상 모으세요. 레벨+2회 이동 안에 다시 정리하면 콤보가 이어지고, 5콤보부터 점수 2배, 10콤보 충전 시 5초 동안 점수 4배가 됩니다.",
     visual: "match",
   },
   {
@@ -37,7 +37,7 @@ const steps = [
     label: "시작",
     title: "10초 동안\n최대한 많이 정리하세요.",
     description:
-      "매치하거나 새 행을 추가하면 시간이 조금 늘어납니다. 점수가 오를수록 색상이 늘어나니, 다음 수를 빠르게 골라보세요.",
+      "첫 레인을 고르는 순간 10초 타이머가 시작됩니다. 랜덤 아이템이 포함될 수 있는 다음 행을 미리 확인하고, 매치하거나 새 행을 추가해 시간을 늘려보세요.",
     visual: "ready",
   },
 ] as const;
@@ -120,7 +120,15 @@ const GuideVisual = ({ visual }: { visual: (typeof steps)[number]["visual"] }) =
   );
 };
 
-const IntroGuide = () => {
+interface IntroGuideProps {
+  readonly introHref?: string;
+  readonly gameHref?: string;
+}
+
+const IntroGuide = ({
+  introHref = "/intro",
+  gameHref = "/game",
+}: IntroGuideProps) => {
   const [currentStep, setCurrentStep] = useState(0);
   const step = steps[currentStep];
   const isLastStep = currentStep === steps.length - 1;
@@ -148,7 +156,7 @@ const IntroGuide = () => {
       <header className="intro-header">
         <Link
           className="brand-mark"
-          href="/intro"
+          href={introHref}
           aria-label="가이드 첫 화면"
           onClick={() => setCurrentStep(0)}
         >
@@ -162,7 +170,7 @@ const IntroGuide = () => {
             <small>CLEANUP</small>
           </span>
         </Link>
-        <Link className="text-link" href="/game">
+        <Link className="text-link" href={gameHref}>
           건너뛰고 시작
         </Link>
       </header>
@@ -220,7 +228,7 @@ const IntroGuide = () => {
               {currentStep + 1} / {steps.length}
             </span>
             {isLastStep ? (
-              <Link className="guide-actions__next" href="/game">
+              <Link className="guide-actions__next" href={gameHref}>
                 게임 시작 <span aria-hidden="true">↗</span>
               </Link>
             ) : (
