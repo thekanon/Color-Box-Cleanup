@@ -1,0 +1,37 @@
+# Project-local model routing. Keep credentials in user settings or environment only.
+modelRoleStorage: project
+
+modelRoles:
+  # Cross-domain integration; use only after a bounded worker establishes its contract.
+  default: openai-codex/gpt-5.5:medium
+  # Short classification, file inventory, deterministic mechanical edits, and session housekeeping.
+  tiny: openai-codex/gpt-5.3-codex-spark:low
+  smol: openai-codex/gpt-5.3-codex-spark:medium
+  # Single-module implementation and targeted test updates.
+  task: openai-codex/gpt-5.4-mini:medium
+  # Browser or screenshot-driven UI work only.
+  designer: openai-codex/gpt-5.4:medium
+  # Architecture, rule changes spanning layers, release triage, and final review.
+  plan: openai-codex/gpt-5.6-terra:high
+  slow: openai-codex/gpt-5.6-terra:high
+  reviewer: openai-codex/gpt-5.6-terra:high
+
+cycleOrder:
+  - tiny
+  - smol
+  - default
+  - plan
+
+task:
+  agentModelOverrides:
+    sonic: "@tiny"
+    scout: "@smol"
+    librarian: "@smol"
+    task: "@task"
+    designer: "@designer"
+    reviewer: "@reviewer"
+    security-reviewer: "@reviewer"
+
+# A per-turn advisor duplicates context and is disabled for this token-efficient project profile.
+advisor:
+  enabled: false
