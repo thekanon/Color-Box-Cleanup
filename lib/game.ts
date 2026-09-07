@@ -1,11 +1,19 @@
 export const COLUMN_COUNT = 3;
 export const MAX_ROWS = 14;
-export const INITIAL_ROWS = 7;
+export const INITIAL_ROWS = 2;
 export const TIME_LIMIT = 10;
-export const LEVEL_SCORE_STEP = 20;
+export const LEVEL_SCORE_STEP = 60;
 export const ROW_TIME_BONUS = 1;
 export const MATCH_TIME_BONUS = 2;
-export const MAX_SCORING_COMBO = 5;
+export const COMBO_SCORE_BONUSES = [0, 1, 2, 3, 4] as const;
+export const MAX_SCORING_COMBO = COMBO_SCORE_BONUSES.length;
+export const FEVER_COMBO_THRESHOLD = 5;
+export const SUPER_FEVER_COMBO_REQUIREMENT = 10;
+export const SUPER_FEVER_DURATION = 5;
+export const MAX_LEVEL_ROW_INTERVAL_MS = 3_000;
+export const ITEM_SPAWN_CHANCE = 1 / 60;
+export const ITEM_PITY_ROW_LIMIT = 36;
+export const SPAWN_RANDOM_VALUE_COUNT = COLUMN_COUNT + 3;
 
 export const BLOCK_COLORS = [
   "red",
@@ -17,17 +25,26 @@ export const BLOCK_COLORS = [
   "magenta",
   "orange",
   "gray",
-  "olive",
-  "pink",
+] as const;
+
+export const MAX_LEVEL = BLOCK_COLORS.length - 2;
+
+export const ITEM_TYPES = [
+  "clear-lane",
+  "clear-color",
+  "clear-rows",
 ] as const;
 
 export type PlayableColor = (typeof BLOCK_COLORS)[number];
+export type ItemType = (typeof ITEM_TYPES)[number];
 export type CellColor = PlayableColor | "none";
 export type ColumnIndex = 0 | 1 | 2;
 
-export interface Cell {
-  readonly color: CellColor;
-}
+export type Cell =
+  | { readonly color: PlayableColor; readonly item?: never }
+  | { readonly color: "none"; readonly item?: never }
+  | { readonly color: "none"; readonly item: ItemType };
+export type ItemCell = Extract<Cell, { readonly item: ItemType }>;
 
 export type GameGrid = ReadonlyArray<ReadonlyArray<Cell>>;
 export type RandomSource = () => number;
@@ -53,11 +70,43 @@ export interface MatchResolution {
 export interface MoveResult {
   readonly grid: GameGrid;
   readonly moved: boolean;
+  readonly movedCell?: Cell;
+  readonly sourceRow?: number;
+  readonly destinationRow?: number;
   readonly reason?: "empty-source" | "full-destination" | "same-column";
+}
+
+export interface ItemActivationCell {
+  readonly key: string;
+  readonly row: number;
+  readonly column: ColumnIndex;
+  readonly cell: Cell;
+}
+
+export interface ItemActivationResult {
+  readonly grid: GameGrid;
+  readonly activated: boolean;
+  readonly item?: ItemType;
+  readonly removedCount: number;
+  readonly removedCells: readonly ItemActivationCell[];
+  readonly targetColor?: PlayableColor;
+  readonly anchorRow?: number;
+  readonly reason?:
+    | "same-column"
+    | "empty-source"
+    | "not-item"
+    | "empty-target"
+    | "missing-color-target";
 }
 
 const EMPTY_CELL: Cell = { color: "none" };
 const DEFAULT_SEED = 2_024_10_24;
+
+export const isItemCell = (cell: Cell | undefined): cell is ItemCell =>
+  cell?.item !== undefined;
+
+export const isOccupiedCell = (cell: Cell | undefined): boolean =>
+  cell !== undefined && (cell.color !== "none" || isItemCell(cell));
 
 const cloneGrid = (grid: GameGrid): Cell[][] =>
   grid.map((row) => row.map((cell) => ({ ...cell })));
@@ -67,7 +116,7 @@ const trimEmptyRows = (grid: Cell[][]): GameGrid => {
 
   while (
     lastOccupiedRow >= 0 &&
-    grid[lastOccupiedRow].every((cell) => cell.color === "none")
+    grid[lastOccupiedRow].every((cell) => !isOccupiedCell(cell))
   ) {
     lastOccupiedRow -= 1;
   }
@@ -97,6 +146,59 @@ export const createRandomRow = (
   }));
 };
 
+const normalizeRandomValue = (value: number | undefined): number =>
+  Number.isFinite(value)
+    ? Math.min(Math.max(value ?? 0, 0), 1 - Number.EPSILON)
+    : 0;
+
+export const createSpawnRowFromRandomValues = (
+  palette: readonly PlayableColor[],
+  randomValues: ReadonlyArray<number>,
+  forceItem = false,
+): ReadonlyArray<Cell> => {
+  if (palette.length === 0) {
+    throw new Error("A color palette must contain at least one color.");
+  }
+
+  const row: Cell[] = Array.from({ length: COLUMN_COUNT }, (_, index) => ({
+    color: palette[
+      Math.floor(normalizeRandomValue(randomValues[index]) * palette.length)
+    ],
+  }));
+  const itemRoll = randomValues[COLUMN_COUNT];
+
+  if (
+    !forceItem &&
+    (itemRoll === undefined ||
+      normalizeRandomValue(itemRoll) >= ITEM_SPAWN_CHANCE)
+  ) {
+    return row;
+  }
+
+  const itemColumn = Math.floor(
+    normalizeRandomValue(randomValues[COLUMN_COUNT + 1]) * COLUMN_COUNT,
+  ) as ColumnIndex;
+  const item = ITEM_TYPES[
+    Math.floor(
+      normalizeRandomValue(randomValues[COLUMN_COUNT + 2]) * ITEM_TYPES.length,
+    )
+  ];
+
+  row[itemColumn] = { color: "none", item };
+  return row;
+};
+
+export const createSpawnRow = (
+  palette: readonly PlayableColor[],
+  random: RandomSource = Math.random,
+  forceItem = false,
+): ReadonlyArray<Cell> =>
+  createSpawnRowFromRandomValues(
+    palette,
+    Array.from({ length: SPAWN_RANDOM_VALUE_COUNT }, () => random()),
+    forceItem,
+  );
+
 export const createStartingGrid = (
   random: RandomSource = createSeededRandom(DEFAULT_SEED),
 ): GameGrid => {
@@ -123,44 +225,78 @@ export const createStartingGrid = (
 };
 
 export const getLevel = (score: number): number =>
-  Math.min(
-    Math.floor(score / LEVEL_SCORE_STEP) + 1,
-    BLOCK_COLORS.length - 2,
-  );
+  Math.min(Math.floor(score / LEVEL_SCORE_STEP) + 1, MAX_LEVEL);
+
+export const getAutomaticRowInterval = (level: number): number | null =>
+  level >= MAX_LEVEL ? MAX_LEVEL_ROW_INTERVAL_MS : null;
 
 export const getPaletteForLevel = (
   level: number,
 ): readonly PlayableColor[] =>
   BLOCK_COLORS.slice(0, Math.min(level + 2, BLOCK_COLORS.length));
 
+export const getScoreMultiplier = (
+  combo: number,
+  isSuperFever = false,
+): 1 | 2 | 4 => {
+  const normalizedCombo = Math.max(0, Math.trunc(combo));
+
+  if (isSuperFever) {
+    return 4;
+  }
+
+  if (normalizedCombo >= FEVER_COMBO_THRESHOLD) {
+    return 2;
+  }
+
+  return 1;
+};
+
+export const getSpawnPalette = (
+  level: number,
+  isSuperFever = false,
+): readonly PlayableColor[] =>
+  isSuperFever
+    ? BLOCK_COLORS.slice(0, 2)
+    : getPaletteForLevel(level);
+
 export const getComboMoveLimit = (level: number): number => level + 2;
 
 export const getMatchScore = (
   removedCount: number,
   combo: number,
+  isSuperFever = false,
 ): number => {
   if (removedCount <= 0) {
     return 0;
   }
 
   const scoringCombo = Math.min(
-    Math.max(combo, 1),
+    Math.max(Math.trunc(combo), 1),
     MAX_SCORING_COMBO,
   );
-  const comboBonus = Math.ceil(
-    (removedCount * (scoringCombo - 1)) / (MAX_SCORING_COMBO - 1),
-  );
+  const comboBonus = COMBO_SCORE_BONUSES[scoringCombo - 1];
 
-  return removedCount + comboBonus;
+  return (
+    (removedCount + comboBonus) *
+    getScoreMultiplier(combo, isSuperFever)
+  );
 };
+
+export const getItemScore = (
+  removedCount: number,
+  combo: number,
+  isSuperFever = false,
+): number =>
+  Math.max(0, Math.trunc(removedCount)) *
+  getScoreMultiplier(combo, isSuperFever);
 
 export const findBottomBlockRow = (
   grid: GameGrid,
   column: ColumnIndex,
 ): number => {
   for (let row = grid.length - 1; row >= 0; row -= 1) {
-    const color = grid[row]?.[column]?.color;
-    if (color !== undefined && color !== "none") {
+    if (isOccupiedCell(grid[row]?.[column])) {
       return row;
     }
   }
@@ -203,7 +339,144 @@ export const moveBottomBlock = (
   nextGrid[sourceRow][sourceColumn] = { ...EMPTY_CELL };
   nextGrid[destinationRow][destinationColumn] = { ...movingCell };
 
-  return { grid: trimEmptyRows(nextGrid), moved: true };
+  return {
+    grid: trimEmptyRows(nextGrid),
+    moved: true,
+    movedCell: { ...movingCell },
+    sourceRow,
+    destinationRow,
+  };
+};
+
+const removeCellsByKeys = (
+  grid: GameGrid,
+  cellKeys: readonly string[],
+): GameGrid => {
+  const removals = new Set(cellKeys);
+  const compactedColumns = Array.from(
+    { length: COLUMN_COUNT },
+    (_, column) =>
+      grid
+        .map((row, rowIndex) => ({ cell: row[column], rowIndex }))
+        .filter(
+          ({ cell, rowIndex }) =>
+            isOccupiedCell(cell) && !removals.has(`${rowIndex}:${column}`),
+        )
+        .map(({ cell }) => ({ ...cell })),
+  );
+
+  const rowCount = Math.max(0, ...compactedColumns.map((column) => column.length));
+
+  return Array.from({ length: rowCount }, (_, row) =>
+    compactedColumns.map((column) => column[row] ?? { ...EMPTY_CELL }),
+  );
+};
+
+const getNearestColorTarget = (
+  grid: GameGrid,
+  column: ColumnIndex,
+): { row: number; color: PlayableColor } | null => {
+  for (let row = grid.length - 1; row >= 0; row -= 1) {
+    const color = grid[row]?.[column]?.color;
+
+    if (color !== undefined && color !== "none") {
+      return { row, color };
+    }
+  }
+
+  return null;
+};
+
+export const activateItemBlock = (
+  grid: GameGrid,
+  sourceColumn: ColumnIndex,
+  destinationColumn: ColumnIndex,
+): ItemActivationResult => {
+  const emptyResult = (
+    reason: NonNullable<ItemActivationResult["reason"]>,
+  ): ItemActivationResult => ({
+    grid,
+    activated: false,
+    removedCount: 0,
+    removedCells: [],
+    reason,
+  });
+
+  if (sourceColumn === destinationColumn) {
+    return emptyResult("same-column");
+  }
+
+  const sourceRow = findBottomBlockRow(grid, sourceColumn);
+  if (sourceRow < 0) {
+    return emptyResult("empty-source");
+  }
+
+  const sourceCell = grid[sourceRow]?.[sourceColumn];
+  if (sourceCell?.item === undefined) {
+    return emptyResult("not-item");
+  }
+
+  const anchorRow = findBottomBlockRow(grid, destinationColumn);
+  if (anchorRow < 0) {
+    return emptyResult("empty-target");
+  }
+
+  const removalKeys = new Set<string>([`${sourceRow}:${sourceColumn}`]);
+  let targetColor: PlayableColor | undefined;
+
+  if (sourceCell.item === "clear-lane") {
+    for (let row = 0; row < grid.length; row += 1) {
+      if (isOccupiedCell(grid[row]?.[destinationColumn])) {
+        removalKeys.add(`${row}:${destinationColumn}`);
+      }
+    }
+  } else if (sourceCell.item === "clear-color") {
+    const target = getNearestColorTarget(grid, destinationColumn);
+    if (target === null) {
+      return emptyResult("missing-color-target");
+    }
+
+    targetColor = target.color;
+    for (let row = 0; row < grid.length; row += 1) {
+      for (let column = 0; column < COLUMN_COUNT; column += 1) {
+        if (grid[row]?.[column]?.color === targetColor) {
+          removalKeys.add(`${row}:${column}`);
+        }
+      }
+    }
+  } else {
+    const firstRow = Math.max(0, anchorRow - 2);
+    for (let row = firstRow; row <= anchorRow; row += 1) {
+      for (let column = 0; column < COLUMN_COUNT; column += 1) {
+        if (isOccupiedCell(grid[row]?.[column])) {
+          removalKeys.add(`${row}:${column}`);
+        }
+      }
+    }
+  }
+
+  const sourceKey = `${sourceRow}:${sourceColumn}`;
+  const removedCells: ItemActivationCell[] = [...removalKeys]
+    .filter((key) => key !== sourceKey)
+    .flatMap((key) => {
+      const [rowValue, columnValue] = key.split(":").map(Number);
+      const column = columnValue as ColumnIndex;
+      const cell = grid[rowValue]?.[column];
+
+      return isOccupiedCell(cell)
+        ? [{ key, row: rowValue, column, cell: { ...cell } }]
+        : [];
+    });
+
+  return {
+    grid: removeCellsByKeys(grid, [...removalKeys]),
+    activated: true,
+    item: sourceCell.item,
+    removedCount: removedCells.length,
+    removedCells,
+    targetColor,
+    anchorRow,
+  };
 };
 
 export const findMatchingCellKeys = (grid: GameGrid): readonly string[] => {
@@ -239,26 +512,7 @@ export const findMatchingCellKeys = (grid: GameGrid): readonly string[] => {
 export const removeMatchedCells = (
   grid: GameGrid,
   matchedCells: readonly string[],
-): GameGrid => {
-  const matches = new Set(matchedCells);
-  const compactedColumns = Array.from(
-    { length: COLUMN_COUNT },
-    (_, column) =>
-      grid
-        .map((row, rowIndex) => ({ cell: row[column], rowIndex }))
-        .filter(
-          ({ cell, rowIndex }) =>
-            cell.color !== "none" && !matches.has(`${rowIndex}:${column}`),
-        )
-        .map(({ cell }) => ({ ...cell })),
-  );
-
-  const rowCount = Math.max(0, ...compactedColumns.map((column) => column.length));
-
-  return Array.from({ length: rowCount }, (_, row) =>
-    compactedColumns.map((column) => column[row] ?? { ...EMPTY_CELL }),
-  );
-};
+): GameGrid => removeCellsByKeys(grid, matchedCells);
 
 export const resolveMatches = (grid: GameGrid): MatchResolution => {
   let resolvedGrid = cloneGrid(grid);
