@@ -531,7 +531,7 @@ const Game = ({ introHref = "/intro" }: GameProps) => {
             {state.status}
           </p>
 
-          <div className="game-controls" role="group" aria-label="레인 조작">
+          <div className="game-controls" role="group" aria-label="레인 조작" aria-describedby="lane-selection-hint">
             {controls.map(({ column, icon, label }) => (
               <button
                 key={column}
@@ -604,8 +604,10 @@ const Game = ({ introHref = "/intro" }: GameProps) => {
             <span className="add-row-button__bonus">+1 SEC&nbsp; ↑</span>
           </button>
 
-          <p className="game-shortcut-hint">
-            키보드에서는 ← ↓ → 로 이동하고 ↑ 로 새 행을 추가합니다.
+          <p id="lane-selection-hint" className="game-shortcut-hint">
+            {state.selectedColumn === null
+              ? "출발 레인을 선택한 뒤 다른 레인을 선택해 옮깁니다. 키보드에서는 ← ↓ → 로 레인을 고르고 ↑ 로 새 행을 추가합니다."
+              : "출발 레인을 골랐습니다. 다른 레인을 선택하면 맨 아래 블록을 옮기고, 같은 레인을 다시 선택하면 취소합니다."}
           </p>
           <div className="feedback-controls" role="group" aria-label="피드백 설정">
             <button
