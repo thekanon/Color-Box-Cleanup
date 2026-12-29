@@ -701,11 +701,6 @@ const Game = ({ introHref = "/intro" }: GameProps) => {
                   않았습니다.
                 </p>
               )}
-              <div
-                className="sponsor-slot sponsor-slot--game"
-                data-cb-embedded="banner-group"
-                data-campaign-id="tjosvljocilv"
-              />
               <button type="button" onClick={restartGame} autoFocus>
                 다시 시작
                 <span aria-hidden="true">↗</span>

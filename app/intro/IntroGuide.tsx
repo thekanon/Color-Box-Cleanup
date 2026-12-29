@@ -141,9 +141,12 @@ const IntroGuide = ({
     const prefersReducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
-    window.scrollTo({
-      top: 0,
-      behavior: prefersReducedMotion ? "auto" : "smooth",
+    // Scroll after the new step has rendered so layout changes cannot cancel it.
+    window.requestAnimationFrame(() => {
+      window.scrollTo({
+        top: 0,
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+      });
     });
   };
 
@@ -193,11 +196,6 @@ const IntroGuide = ({
               </li>
             ))}
           </ol>
-          <div
-            className="sponsor-slot sponsor-slot--intro"
-            data-cb-embedded="banner-group"
-            data-campaign-id="yqezhiipibzc"
-          />
         </aside>
 
         <section className="guide-content" aria-live="polite">
