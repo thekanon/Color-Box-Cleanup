@@ -193,11 +193,6 @@ const IntroGuide = ({
               </li>
             ))}
           </ol>
-          <div
-            className="sponsor-slot sponsor-slot--intro"
-            data-cb-embedded="banner-group"
-            data-campaign-id="yqezhiipibzc"
-          />
         </aside>
 
         <section className="guide-content" aria-live="polite">

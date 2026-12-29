@@ -183,10 +183,6 @@ a:focus-visible,
   transform-origin: left;
 }
 
-.sponsor-slot:empty {
-  display: none;
-}
-
 /* Guide */
 
 .intro-page {
@@ -280,10 +276,6 @@ a:focus-visible,
 
 .guide-rail li.is-current span {
   color: var(--accent);
-}
-
-.sponsor-slot--intro {
-  margin-top: 1.5rem;
 }
 
 .guide-content {
@@ -2208,11 +2200,6 @@ a:focus-visible,
   line-height: 1.5;
 }
 
-.sponsor-slot--game {
-  width: 100%;
-  margin-bottom: 1rem;
-}
-
 .game-over-panel button {
   display: flex;
   width: 100%;
@@ -2531,8 +2518,7 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
   }
 
   .guide-rail > p,
-  .guide-rail > strong,
-  .sponsor-slot--intro {
+  .guide-rail > strong {
     display: none;
   }
 
